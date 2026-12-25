@@ -31,6 +31,14 @@ function wowheadTalents(code: string, language: string): string {
   return `https://www.wowhead.com${prefix}/talent-calc/blizzard/${encodeURIComponent(code)}`;
 }
 
+function wowheadQuest(id: number | undefined, name: string, language: string): string {
+  const lang = language.split("-")[0];
+  const prefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
+  return id !== undefined
+    ? `https://www.wowhead.com${prefix}/quest=${id}`
+    : `https://www.wowhead.com${prefix}/search?q=${encodeURIComponent(name)}`;
+}
+
 // --- Sections ----------------------------------------------------------------
 
 const STAT_CHIPS: Array<[string, StringKey, number]> = [
@@ -440,7 +448,13 @@ const activity: Renderer = (ctx) => {
     typeof g.total_gold_lost === "number" ? { label: ctx.t("gold_lost"), value: ctx.num(g.total_gold_lost), state: gold } : undefined,
     ctx.profile.last_login ? { label: ctx.t("last_login"), value: ctx.date(ctx.profile.last_login, true) } : undefined,
   ]);
-  const quests = (attr(ctx, "active_quests", "quests") ?? []) as string[];
+  const questDetails = (attr(ctx, "active_quests", "quests_with_ids") ?? []) as Array<{
+    id?: number;
+    name: string;
+  }>;
+  const quests: Array<{ id?: number; name: string }> = questDetails.length
+    ? questDetails
+    : ((attr(ctx, "active_quests", "quests") ?? []) as string[]).map((name) => ({ name }));
   const dungeons = Object.entries((attr(ctx, "dungeons_completed", "dungeons") ?? {}) as Record<string, string[]>);
   if (top === nothing && info === nothing && !quests.length && !dungeons.length) return nothing;
   const body = html`
@@ -460,7 +474,27 @@ const activity: Renderer = (ctx) => {
       : nothing}
     ${quests.length
       ? html`<span class="section-label">${ctx.t("active_quests")}</span>
-          <div class="tags">${quests.map((q) => html`<span class="tag">${q}</span>`)}</div>`
+          <div class="tags">
+            ${quests.map(
+              (q) => html`<span
+                class="tag quest"
+                tabindex="0"
+                role="group"
+                aria-label=${q.name}
+                @touchstart=${(event: TouchEvent) => (event.currentTarget as HTMLElement).focus()}
+              >
+                ${q.name}
+                <span class="quest-tooltip">
+                  <a
+                    href=${wowheadQuest(Number.isSafeInteger(q.id) ? q.id : undefined, q.name, ctx.lang)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >${ctx.t("view_wowhead")}</a
+                  >
+                </span>
+              </span>`,
+            )}
+          </div>`
       : nothing}
   `;
   return section(ctx, "section_activity", body);

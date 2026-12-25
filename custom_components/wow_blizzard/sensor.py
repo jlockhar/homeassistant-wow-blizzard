@@ -1982,7 +1982,7 @@ class WoWCharacterSensor(CoordinatorEntity, SensorEntity):
     _unrecorded_attributes = frozenset({
         "equipped_items", "equipped_items_list", "factions", "professions",
         "talent_list", "talent_points", "glyphs", "loadout_code", "dungeons", "pets",
-        "categories", "recent_achievements", "quests", "appearances_per_slot", "best_runs",
+        "categories", "recent_achievements", "quests", "quests_with_ids", "appearances_per_slot", "best_runs",
     })
 
     def __init__(

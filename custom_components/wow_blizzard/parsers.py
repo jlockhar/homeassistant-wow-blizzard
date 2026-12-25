@@ -82,8 +82,16 @@ def parse_active_quests(data: Dict[str, Any]) -> Dict[str, Any]:
     """Quests in the quest log of a character."""
     if not data or ("in_progress" not in data and "completed" not in data):
         return {}
-    quests = [q.get("name") for q in data.get("in_progress") or [] if q.get("name")]
-    return {"active_quests": len(quests), "attrs": {"active_quests": {"quests": quests}}}
+    quests = [q for q in data.get("in_progress") or [] if q.get("name")]
+    return {
+        "active_quests": len(quests),
+        "attrs": {
+            "active_quests": {
+                "quests": [q["name"] for q in quests],
+                "quests_with_ids": [{"id": q.get("id"), "name": q["name"]} for q in quests],
+            }
+        },
+    }
 
 
 # Account collections: sensor -> (endpoint kind, possible list keys). The

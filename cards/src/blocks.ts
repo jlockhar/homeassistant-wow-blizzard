@@ -330,6 +330,32 @@ export const blockStyles = css`
     background: rgba(0, 0, 0, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.07);
   }
+  .tag.quest {
+    position: relative;
+    cursor: pointer;
+  }
+  .quest-tooltip {
+    display: none;
+    position: absolute;
+    z-index: 4;
+    bottom: calc(100% + 5px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 8px;
+    border: 1px solid var(--wow-gold-dim);
+    border-radius: 4px;
+    background: #111;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+    white-space: nowrap;
+  }
+  .quest-tooltip a {
+    color: var(--wow-gold);
+  }
+  .quest:hover .quest-tooltip,
+  .quest:focus .quest-tooltip,
+  .quest:focus-within .quest-tooltip {
+    display: block;
+  }
   .tag.glyph {
     color: #69ccf0;
   }

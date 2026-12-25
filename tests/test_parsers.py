@@ -4,6 +4,7 @@ from custom_components.wow_blizzard.parsers import (
     forever_auction_houses,
     forever_ruleset_factions,
     parse_account_characters,
+    parse_active_quests,
     summarize_auctions,
 )
 
@@ -92,3 +93,22 @@ def test_parse_account_characters_forever():
     # Without a ruleset in the account list: realm "forever" and no ruleset,
     # which store_forever_rulesets fills in from the profile later
     assert (unknown["realm_slug"], unknown["ruleset_id"]) == ("forever", None)
+
+
+def test_parse_active_quests_keeps_ids_for_wowhead_links():
+    result = parse_active_quests({
+        "in_progress": [{"id": 12345, "name": "A Quest"}, {"name": "Another Quest"}, {}],
+        "completed": [],
+    })
+    assert result == {
+        "active_quests": 2,
+        "attrs": {
+            "active_quests": {
+                "quests": ["A Quest", "Another Quest"],
+                "quests_with_ids": [
+                    {"id": 12345, "name": "A Quest"},
+                    {"id": None, "name": "Another Quest"},
+                ],
+            }
+        },
+    }
