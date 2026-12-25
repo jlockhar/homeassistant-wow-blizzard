@@ -18,7 +18,7 @@ declare global {
   }
 }
 
-const SCRIPT_URL = "https://zamimg.com";
+const SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js";
 
 let loadPromise: Promise<boolean> | undefined;
 let activeAnchor: HTMLAnchorElement | undefined;
