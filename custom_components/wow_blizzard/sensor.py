@@ -438,6 +438,8 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
             # Random enchantment suffix (Classic / Era / Anniversary / Forever / legacy items)
             "random_enchantment_id": random_enchant.get("id"),
             "random_enchantment_name": random_enchant.get("name"),
+            # Retail bonus IDs (upgrade tracks, tertiary stats, sockets, crafted stats, etc.)
+            "bonus_ids": bonus_ids,
         })
     return items
 
