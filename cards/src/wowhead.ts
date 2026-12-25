@@ -4,6 +4,12 @@ interface WowheadPowerApi {
   hideTooltip?: () => void;
 }
 
+interface WowheadTooltipsApi {
+  triggerTooltip?: (target: HTMLAnchorElement, event: MouseEvent) => void;
+  cursorUpdate?: (event: MouseEvent) => void;
+  hide?: () => void;
+}
+
 declare global {
   interface Window {
     whTooltips?: {
@@ -12,16 +18,22 @@ declare global {
       renameLinks: boolean;
     };
     $WowheadPower?: WowheadPowerApi;
+    WH?: {
+      Tooltips?: WowheadTooltipsApi;
+    };
     _whScriptLoaded?: boolean;
   }
 }
 
-const SCRIPT_URL = "https://wow.zamimg.com/widgets/power.js";
+const SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js";
 
 let loadPromise: Promise<boolean> | undefined;
 
 function isReady(): boolean {
-  return typeof window.$WowheadPower?.showTooltip === "function";
+  return (
+    typeof window.$WowheadPower?.showTooltip === "function" ||
+    typeof window.WH?.Tooltips?.triggerTooltip === "function"
+  );
 }
 
 /** Load the public Wowhead tooltip widget once for all character cards. */
@@ -46,7 +58,7 @@ export function loadWowheadTooltips(): Promise<boolean> {
           resolve(true);
           return;
         }
-        console.warn("Wowhead's tooltip script loaded without its tooltip API; using built-in equipment tooltips.");
+        console.warn("Wowhead's tooltip script loaded without a supported tooltip API; using built-in equipment tooltips.");
         window._whScriptLoaded = false;
         loadPromise = undefined;
         resolve(false);
@@ -85,12 +97,17 @@ export function showWowheadTooltip(event: MouseEvent): void {
 function showWowheadTooltipForTarget(event: MouseEvent, target: HTMLAnchorElement | undefined): void {
   const tooltip = target?.dataset.wowhead;
   const showTooltip = window.$WowheadPower?.showTooltip;
-  if (!tooltip || !showTooltip) {
+  const triggerTooltip = window.WH?.Tooltips?.triggerTooltip;
+  if (!target || !tooltip || (!showTooltip && !triggerTooltip)) {
     notifyFallback(target);
     return;
   }
   try {
-    showTooltip(event, tooltip);
+    if (showTooltip) {
+      showTooltip(event, tooltip);
+    } else {
+      triggerTooltip?.(target, event);
+    }
   } catch (error) {
     notifyFallback(target, error);
   }
@@ -98,7 +115,12 @@ function showWowheadTooltipForTarget(event: MouseEvent, target: HTMLAnchorElemen
 
 export function moveWowheadTooltip(event: MouseEvent): void {
   try {
-    window.$WowheadPower?.moveTooltip?.(event);
+    const moveTooltip = window.$WowheadPower?.moveTooltip;
+    if (moveTooltip) {
+      moveTooltip(event);
+    } else {
+      window.WH?.Tooltips?.cursorUpdate?.(event);
+    }
   } catch (error) {
     notifyFallback(event.currentTarget, error);
   }
@@ -106,7 +128,12 @@ export function moveWowheadTooltip(event: MouseEvent): void {
 
 export function hideWowheadTooltip(event: Event): void {
   try {
-    window.$WowheadPower?.hideTooltip?.();
+    const hideTooltip = window.$WowheadPower?.hideTooltip;
+    if (hideTooltip) {
+      hideTooltip();
+    } else {
+      window.WH?.Tooltips?.hide?.();
+    }
   } catch (error) {
     notifyFallback(event.currentTarget, error);
   }
