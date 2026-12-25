@@ -8,7 +8,6 @@ declare global {
     whTooltips?: {
       colorLinks?: boolean;
       iconizeLinks?: boolean;
-      iconSize: boolean;
       renameLinks?: boolean;
       [key: string]: unknown;
     };
@@ -19,7 +18,8 @@ declare global {
   }
 }
 
-const SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js";
+const SCRIPT_URL = "https://" + "wow.zamimg.com/js/tooltips.js";
+const STYLE_ID = "wow-card-wh-tooltip-style";
 
 let loadPromise: Promise<boolean> | undefined;
 let activeAnchor: HTMLAnchorElement | undefined;
@@ -29,9 +29,22 @@ function isReady(): boolean {
   return typeof window.WH?.Tooltips?.triggerTooltip === "function";
 }
 
+function ensureTooltipStyles(): void {
+  if (typeof document === "undefined" || document.getElementById(STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = STYLE_ID;
+  style.textContent = `
+    .wowhead-tooltip .whtt-tooltip-icon {
+      display: none !important;
+    }
+  `;
+  document.head.append(style);
+}
+
 /** Load the public Wowhead tooltip widget once for all character cards. */
 export function loadWowheadTooltips(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
+  ensureTooltipStyles();
   if (isReady()) return Promise.resolve(true);
   if (loadPromise) return loadPromise;
 
@@ -39,7 +52,6 @@ export function loadWowheadTooltips(): Promise<boolean> {
   window.whTooltips = {
     colorLinks: true,
     iconizeLinks: false,
-    iconSize: true,
     renameLinks: false,
     ...window.whTooltips,
   };
@@ -108,6 +120,7 @@ function syncLightDomProxy(source: HTMLAnchorElement): HTMLAnchorElement {
 
   const rect = source.getBoundingClientRect();
   activeProxy.href = source.href;
+  activeProxy.dataset.whtticon = "false";
   if (source.dataset.wowhead) {
     activeProxy.dataset.wowhead = source.dataset.wowhead;
   } else {
