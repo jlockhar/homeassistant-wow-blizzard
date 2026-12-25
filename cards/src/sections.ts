@@ -104,7 +104,7 @@ const progress: Renderer = (ctx) => {
   `;
 };
 
-function slot(item?: EquippedItem) {
+function slot(item: EquippedItem | undefined, language: string) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
   const tooltip = [item.name, level ? `${item.slot} · ${level}` : item.slot, item.transmog ? `⟲ ${item.transmog}` : ""]
@@ -124,7 +124,7 @@ function slot(item?: EquippedItem) {
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
       <span class="slot-tooltip">
         ${itemId
-          ? html`<a href=${wowheadItem(itemId, ctx.lang)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
+          ? html`<a href=${wowheadItem(itemId, language)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
           : item.name}
         <br />${level ? `${item.slot} · ${level}` : item.slot}
         ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
@@ -140,10 +140,10 @@ const equipment: Renderer = (ctx) => {
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
   return html`
     <div class="paperdoll">
-      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s)))}</div>
+      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
-      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s)))}</div>
-      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s)))}</div>
+      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang))}</div>
+      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang))}</div>
     </div>
   `;
 };
