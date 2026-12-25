@@ -16,7 +16,7 @@ declare global {
   }
 }
 
-const SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js";
+const SCRIPT_URL = "https://wow.zamimg.com/widgets/power.js";
 
 let loadPromise: Promise<boolean> | undefined;
 
