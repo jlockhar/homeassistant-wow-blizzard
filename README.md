@@ -370,6 +370,7 @@ sections:
 | `device` | – | The character device. Required. The editor only lists World of Warcraft characters. |
 | `sections` | `[overview, progress]` | The sections below the header, in this order. See the table below. |
 | `show_render` | `true` | Shows the character render in the background, or between the item slots of the equipment section. |
+| `wowhead_tooltips` | `false` | Uses Wowhead's item tooltips for equipment. Loads Wowhead's tooltip script when enabled; the built-in tooltip remains the fallback. |
 
 The header is always shown: portrait, name, title, level, race, class and spec in class color, guild, realm and item level.
 
@@ -377,7 +378,7 @@ The header is always shown: portrait, name, title, level, race, class and spec i
 | --- | --- |
 | `overview` | Achievement points, honorable kills, gold and PvP ratings above 0, as tiles |
 | `progress` | Raid progress per difficulty and the Mythic+ rating, in one line |
-| `equipment` | The equipped items like the in-game character window, with item level and quality; hover an item for its name and transmog |
+| `equipment` | The equipped items like the in-game character window, with item level and quality; hover or tap an item for its tooltip. The built-in tooltip is used by default; `wowhead_tooltips` switches to Wowhead's tooltip. |
 | `stats` | Health, power, primary stats, armor, attack and spell power, critical strike, haste, mastery and versatility |
 | `talents` | Specialization, hero talents and the loadout code with buttons to copy it or open it in the Wowhead talent calculator, or the talent points per tree and glyphs in Classic |
 | `raids` | Bosses per difficulty and per raid of the current expansion, and boss kills in total |

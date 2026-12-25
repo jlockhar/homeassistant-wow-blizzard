@@ -13,10 +13,12 @@ import {
   type SectionId,
 } from "./data";
 import type { StringKey } from "./i18n";
+import { hideWowheadTooltip, moveWowheadTooltip, showWowheadTooltip, touchWowheadTooltip } from "./wowhead";
 
 export interface SectionContext extends BlockContext {
   profile: Record<string, any>;
   render?: string;
+  wowheadTooltips: boolean;
 }
 
 type Renderer = (ctx: SectionContext) => TemplateResult | typeof nothing;
@@ -105,13 +107,16 @@ const progress: Renderer = (ctx) => {
   `;
 };
 
-function slot(item: EquippedItem | undefined, language: string, gameVersion: string) {
+function slot(item: EquippedItem | undefined, language: string, gameVersion: string, wowheadTooltips: boolean) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
   const tooltip = [item.name, level ? `${item.slot} · ${level}` : item.slot, item.transmog ? `⟲ ${item.transmog}` : ""]
     .filter(Boolean)
     .join("\n");
   const itemId = typeof item.item_id === "number" && Number.isSafeInteger(item.item_id) && item.item_id > 0 ? item.item_id : undefined;
+  const wowheadUrl = itemId === undefined ? undefined : wowheadItem(itemId, language, gameVersion);
+  const wowheadData = itemId === undefined ? undefined : [`item=${itemId}`, gameVersion === "retail" ? "" : `domain=${gameVersion}`].filter(Boolean).join("&");
+  const useWowheadTooltip = wowheadTooltips && wowheadUrl !== undefined;
   return html`
     <div
       class="slot"
@@ -121,15 +126,32 @@ function slot(item: EquippedItem | undefined, language: string, gameVersion: str
       tabindex="0"
       @touchstart=${(event: TouchEvent) => (event.currentTarget as HTMLElement).focus()}
     >
-      ${item.icon ? html`<img src=${item.icon} alt=${item.name} loading="lazy" />` : nothing}
+      ${item.icon
+        ? useWowheadTooltip
+          ? html`<a
+              class="slot-wowhead"
+              href=${wowheadUrl}
+              data-wowhead=${wowheadData}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label=${item.name}
+              @mouseenter=${showWowheadTooltip}
+              @mousemove=${moveWowheadTooltip}
+              @mouseleave=${hideWowheadTooltip}
+              @touchstart=${touchWowheadTooltip}
+            ><img src=${item.icon} alt="" loading="lazy" /></a>`
+          : html`<img src=${item.icon} alt=${item.name} loading="lazy" />`
+        : nothing}
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
-      <span class="slot-tooltip">
-        ${itemId
-          ? html`<a href=${wowheadItem(itemId, language, gameVersion)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
-          : item.name}
-        <br />${level ? `${item.slot} · ${level}` : item.slot}
-        ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
-      </span>
+      ${useWowheadTooltip
+        ? nothing
+        : html`<span class="slot-tooltip">
+            ${itemId
+              ? html`<a href=${wowheadItem(itemId, language, gameVersion)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
+              : item.name}
+            <br />${level ? `${item.slot} · ${level}` : item.slot}
+            ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
+          </span>`}
     </div>
   `;
 }
@@ -142,10 +164,10 @@ const equipment: Renderer = (ctx) => {
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
   return html`
     <div class="paperdoll">
-      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion))}</div>
+      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion, ctx.wowheadTooltips))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
-      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion))}</div>
-      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion))}</div>
+      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion, ctx.wowheadTooltips))}</div>
+      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion, ctx.wowheadTooltips))}</div>
     </div>
   `;
 };
