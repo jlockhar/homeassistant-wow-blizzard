@@ -1,23 +1,16 @@
-interface WowheadPowerApi {
-  showTooltip?: (event: MouseEvent, tooltip: string) => void;
-  moveTooltip?: (event: MouseEvent) => void;
-  hideTooltip?: () => void;
-}
-
 interface WowheadTooltipsApi {
   triggerTooltip?: (target: HTMLAnchorElement, event: MouseEvent) => void;
-  cursorUpdate?: (event: MouseEvent) => void;
-  hide?: () => void;
+  clearTouchTooltip?: () => void;
 }
 
 declare global {
   interface Window {
     whTooltips?: {
-      colorLinks: boolean;
-      iconizeLinks: boolean;
-      renameLinks: boolean;
+      colorLinks?: boolean;
+      iconizeLinks?: boolean;
+      renameLinks?: boolean;
+      [key: string]: unknown;
     };
-    $WowheadPower?: WowheadPowerApi;
     WH?: {
       Tooltips?: WowheadTooltipsApi;
     };
@@ -25,15 +18,14 @@ declare global {
   }
 }
 
-const SCRIPT_URL = "https://wow.zamimg.com/js/tooltips.js";
+const SCRIPT_URL = "https://zamimg.com";
 
 let loadPromise: Promise<boolean> | undefined;
+let activeAnchor: HTMLAnchorElement | undefined;
+let activeProxy: HTMLAnchorElement | undefined;
 
 function isReady(): boolean {
-  return (
-    typeof window.$WowheadPower?.showTooltip === "function" ||
-    typeof window.WH?.Tooltips?.triggerTooltip === "function"
-  );
+  return typeof window.WH?.Tooltips?.triggerTooltip === "function";
 }
 
 /** Load the public Wowhead tooltip widget once for all character cards. */
@@ -41,9 +33,16 @@ export function loadWowheadTooltips(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   if (isReady()) return Promise.resolve(true);
   if (loadPromise) return loadPromise;
-  if (window._whScriptLoaded) return Promise.resolve(false);
 
-  window.whTooltips = { colorLinks: true, iconizeLinks: false, renameLinks: false };
+  // Preserve any existing global whTooltips settings from other cards/scripts
+  window.whTooltips = {
+    colorLinks: true,
+    iconizeLinks: false,
+    renameLinks: false,
+    ...window.whTooltips,
+  };
+
+  if (window._whScriptLoaded) return Promise.resolve(false);
   window._whScriptLoaded = true;
 
   const script = document.createElement("script");
@@ -88,6 +87,50 @@ function notifyFallback(target: EventTarget | null | undefined, error?: unknown)
   }
 }
 
+/**
+ * Create a lightweight mirror <a> in document.body positioned identically to the
+ * Shadow DOM anchor. This prevents Wowhead's MutationObserver (`document.body.contains(V.element)`)
+ * from immediately closing the tooltip when Home Assistant updates DOM nodes elsewhere on the page.
+ */
+function syncLightDomProxy(source: HTMLAnchorElement): HTMLAnchorElement {
+  if (!activeProxy) {
+    activeProxy = document.createElement("a");
+    activeProxy.style.position = "fixed";
+    activeProxy.style.pointerEvents = "none";
+    activeProxy.style.opacity = "0";
+    activeProxy.style.zIndex = "-1";
+    activeProxy.setAttribute("aria-hidden", "true");
+    activeProxy.tabIndex = -1;
+    document.body.appendChild(activeProxy);
+  }
+
+  const rect = source.getBoundingClientRect();
+  activeProxy.href = source.href;
+  if (source.dataset.wowhead) {
+    activeProxy.dataset.wowhead = source.dataset.wowhead;
+  } else {
+    delete activeProxy.dataset.wowhead;
+  }
+  activeProxy.style.left = `${rect.left}px`;
+  activeProxy.style.top = `${rect.top}px`;
+  activeProxy.style.width = `${rect.width}px`;
+  activeProxy.style.height = `${rect.height}px`;
+
+  return activeProxy;
+}
+
+function cleanupProxy(): void {
+  if (activeProxy) {
+    activeProxy.dispatchEvent(new MouseEvent("mouseout", { bubbles: false }));
+    activeProxy.remove();
+    activeProxy = undefined;
+  }
+  if (activeAnchor) {
+    activeAnchor.dispatchEvent(new MouseEvent("mouseout", { bubbles: false }));
+    activeAnchor = undefined;
+  }
+}
+
 /** Bridge mouse events from the card's Shadow DOM to Wowhead's document-level tooltip API. */
 export function showWowheadTooltip(event: MouseEvent): void {
   const target = event.currentTarget;
@@ -96,30 +139,34 @@ export function showWowheadTooltip(event: MouseEvent): void {
 
 function showWowheadTooltipForTarget(event: MouseEvent, target: HTMLAnchorElement | undefined): void {
   const tooltip = target?.dataset.wowhead;
-  const showTooltip = window.$WowheadPower?.showTooltip;
   const triggerTooltip = window.WH?.Tooltips?.triggerTooltip;
-  if (!target || !tooltip || (!showTooltip && !triggerTooltip)) {
+  if (!target || (!tooltip && !target.href) || !triggerTooltip) {
     notifyFallback(target);
     return;
   }
   try {
-    if (showTooltip) {
-      showTooltip(event, tooltip);
-    } else {
-      triggerTooltip?.(target, event);
-    }
+    activeAnchor = target;
+    const proxy = syncLightDomProxy(target);
+    triggerTooltip(proxy, event);
   } catch (error) {
+    cleanupProxy();
     notifyFallback(target, error);
   }
 }
 
 export function moveWowheadTooltip(event: MouseEvent): void {
   try {
-    const moveTooltip = window.$WowheadPower?.moveTooltip;
-    if (moveTooltip) {
-      moveTooltip(event);
-    } else {
-      window.WH?.Tooltips?.cursorUpdate?.(event);
+    if (activeProxy) {
+      activeProxy.dispatchEvent(
+        new MouseEvent("mousemove", {
+          bubbles: false,
+          clientX: event.clientX,
+          clientY: event.clientY,
+          screenX: event.screenX,
+          screenY: event.screenY,
+          view: window,
+        }),
+      );
     }
   } catch (error) {
     notifyFallback(event.currentTarget, error);
@@ -128,12 +175,8 @@ export function moveWowheadTooltip(event: MouseEvent): void {
 
 export function hideWowheadTooltip(event: Event): void {
   try {
-    const hideTooltip = window.$WowheadPower?.hideTooltip;
-    if (hideTooltip) {
-      hideTooltip();
-    } else {
-      window.WH?.Tooltips?.hide?.();
-    }
+    cleanupProxy();
+    window.WH?.Tooltips?.clearTouchTooltip?.();
   } catch (error) {
     notifyFallback(event.currentTarget, error);
   }
@@ -147,6 +190,7 @@ export function touchWowheadTooltip(event: TouchEvent): void {
   const lastTouch = Number(target.dataset.whTouchAt);
   if (lastTouch && Date.now() - lastTouch < 4000) {
     delete target.dataset.whTouchAt;
+    cleanupProxy();
     return;
   }
 
@@ -154,11 +198,21 @@ export function touchWowheadTooltip(event: TouchEvent): void {
   target.dataset.whTouchAt = String(Date.now());
   const touch = event.changedTouches[0];
   if (!touch) return;
+
   const pointer = new MouseEvent("mouseover", {
+    bubbles: false,
     clientX: touch.clientX,
     clientY: touch.clientY,
     screenX: touch.screenX,
     screenY: touch.screenY,
+    view: window,
   });
+
+  // Ensure pageX/pageY are populated for Wowhead's cursor positioning
+  Object.defineProperties(pointer, {
+    pageX: { value: touch.pageX },
+    pageY: { value: touch.pageY },
+  });
+
   showWowheadTooltipForTarget(pointer, target);
 }
