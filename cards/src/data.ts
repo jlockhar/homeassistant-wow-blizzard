@@ -112,6 +112,7 @@ export interface EquippedItem {
   slot: string;
   slot_type: string;
   name: string;
+  item_id?: number | null;
   item_level: number | null;
   quality: string;
   quality_color: string;

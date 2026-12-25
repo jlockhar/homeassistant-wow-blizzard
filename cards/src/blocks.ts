@@ -488,7 +488,11 @@ export const blockStyles = css`
     font-size: 0.8rem;
     line-height: 1.4;
     white-space: pre-line;
-    pointer-events: none;
+    pointer-events: auto;
+  }
+  .slot-tooltip a {
+    color: inherit;
+    text-decoration: underline;
   }
   .slot:hover .slot-tooltip,
   .slot:focus .slot-tooltip {

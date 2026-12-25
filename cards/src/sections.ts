@@ -31,6 +31,13 @@ function wowheadTalents(code: string, language: string): string {
   return `https://www.wowhead.com${prefix}/talent-calc/blizzard/${encodeURIComponent(code)}`;
 }
 
+/** Wowhead item page, using a localized site when available. */
+function wowheadItem(itemId: number, language: string): string {
+  const lang = language.split("-")[0];
+  const prefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
+  return `https://www.wowhead.com${prefix}/item=${itemId}`;
+}
+
 // --- Sections ----------------------------------------------------------------
 
 const STAT_CHIPS: Array<[string, StringKey, number]> = [
@@ -103,18 +110,25 @@ function slot(item?: EquippedItem) {
   const tooltip = [item.name, level ? `${item.slot} · ${level}` : item.slot, item.transmog ? `⟲ ${item.transmog}` : ""]
     .filter(Boolean)
     .join("\n");
+  const itemId = typeof item.item_id === "number" && Number.isSafeInteger(item.item_id) && item.item_id > 0 ? item.item_id : undefined;
   return html`
     <div
       class="slot"
       style="--quality: ${item.quality_color}"
-      role="img"
+      role="group"
       aria-label=${tooltip}
       tabindex="0"
       @touchstart=${(event: TouchEvent) => (event.currentTarget as HTMLElement).focus()}
     >
       ${item.icon ? html`<img src=${item.icon} alt=${item.name} loading="lazy" />` : nothing}
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
-      <span class="slot-tooltip" aria-hidden="true">${tooltip}</span>
+      <span class="slot-tooltip">
+        ${itemId
+          ? html`<a href=${wowheadItem(itemId, ctx.lang)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
+          : item.name}
+        <br />${level ? `${item.slot} · ${level}` : item.slot}
+        ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
+      </span>
     </div>
   `;
 }
