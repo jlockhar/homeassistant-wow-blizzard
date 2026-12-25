@@ -8,6 +8,7 @@ declare global {
     whTooltips?: {
       colorLinks?: boolean;
       iconizeLinks?: boolean;
+      iconSize: boolean;
       renameLinks?: boolean;
       [key: string]: unknown;
     };
@@ -38,6 +39,7 @@ export function loadWowheadTooltips(): Promise<boolean> {
   window.whTooltips = {
     colorLinks: true,
     iconizeLinks: false,
+    iconSize: true,
     renameLinks: false,
     ...window.whTooltips,
   };
