@@ -494,6 +494,11 @@ export const blockStyles = css`
     color: inherit;
     text-decoration: underline;
   }
+  .slot-wowhead {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   .slot:hover .slot-tooltip,
   .slot:focus .slot-tooltip {
     display: block;
@@ -512,7 +517,8 @@ export const blockStyles = css`
     background: rgba(0, 0, 0, 0.35);
     box-shadow: none;
   }
-  .slot img {
+  .slot img,
+  .slot-wowhead img {
     width: 100%;
     height: 100%;
     display: block;
