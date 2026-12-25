@@ -32,10 +32,11 @@ function wowheadTalents(code: string, language: string): string {
 }
 
 /** Wowhead item page, using a localized site when available. */
-function wowheadItem(itemId: number, language: string): string {
+function wowheadItem(itemId: number, language: string, gameVersion: string): string {
   const lang = language.split("-")[0];
-  const prefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
-  return `https://www.wowhead.com${prefix}/item=${itemId}`;
+  const localePrefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
+  const versionPrefix = gameVersion === "retail" ? "" : `/${gameVersion}`;
+  return `https://www.wowhead.com${versionPrefix}${localePrefix}/item=${itemId}`;
 }
 
 // --- Sections ----------------------------------------------------------------
@@ -104,7 +105,7 @@ const progress: Renderer = (ctx) => {
   `;
 };
 
-function slot(item: EquippedItem | undefined, language: string) {
+function slot(item: EquippedItem | undefined, language: string, gameVersion: string) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
   const tooltip = [item.name, level ? `${item.slot} · ${level}` : item.slot, item.transmog ? `⟲ ${item.transmog}` : ""]
@@ -124,7 +125,7 @@ function slot(item: EquippedItem | undefined, language: string) {
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
       <span class="slot-tooltip">
         ${itemId
-          ? html`<a href=${wowheadItem(itemId, language)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
+          ? html`<a href=${wowheadItem(itemId, language, gameVersion)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
           : item.name}
         <br />${level ? `${item.slot} · ${level}` : item.slot}
         ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
@@ -136,14 +137,15 @@ function slot(item: EquippedItem | undefined, language: string) {
 const equipment: Renderer = (ctx) => {
   const items: EquippedItem[] = attr(ctx, "character_equipment", "equipped_items_list") ?? [];
   if (!items.length) return nothing;
+  const gameVersion = attr(ctx, "character_equipment", "game_version") ?? "retail";
   const bySlot = new Map(items.map((item) => [item.slot_type, item]));
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
   return html`
     <div class="paperdoll">
-      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang))}</div>
+      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
-      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang))}</div>
-      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang))}</div>
+      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion))}</div>
+      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion))}</div>
     </div>
   `;
 };
