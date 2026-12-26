@@ -33,6 +33,24 @@ function wowheadTalents(code: string, language: string): string {
   return `https://www.wowhead.com${prefix}/talent-calc/blizzard/${encodeURIComponent(code)}`;
 }
 
+export interface EquippedItem {
+  slot: string;
+  slot_type: string;
+  name: string;
+  item_id?: number;
+  media_id?: number;
+  item_level?: number;
+  quality: string;
+  quality_color: string;
+  icon?: string;
+  stats?: Record<string, number>;
+  transmog?: string;
+  transmog_item_id?: number;
+  random_enchantment_id?: number;
+  random_enchantment_name?: string;
+  bonus_ids?: number[];
+}
+
 /** Wowhead item page, using a localized site when available. */
 function wowheadItem(itemId: number, language: string, gameVersion: string): string {
   const lang = language.split("-")[0];
@@ -40,6 +58,30 @@ function wowheadItem(itemId: number, language: string, gameVersion: string): str
   const versionPrefix = gameVersion === "retail" ? "" : `/${gameVersion}`;
   return `https://www.wowhead.com${versionPrefix}${localePrefix}/item=${itemId}`;
 }
+
+/** Build the data-wowhead query string with transmog, random enchantments, and Retail bonus IDs. */
+function wowheadItemData(item: EquippedItem, itemId: number, gameVersion: string): string {
+  const params: string[] = [`item=${itemId}`];
+
+  if (gameVersion && gameVersion !== "retail") {
+    params.push(`domain=${gameVersion}`);
+  }
+  if (typeof item.transmog_item_id === "number" && Number.isSafeInteger(item.transmog_item_id) && item.transmog_item_id > 0) {
+    params.push(`transmog=${item.transmog_item_id}`);
+  }
+  if (typeof item.random_enchantment_id === "number" && Number.isSafeInteger(item.random_enchantment_id) && item.random_enchantment_id !== 0) {
+    params.push(`rand=${item.random_enchantment_id}`);
+  }
+  if (Array.isArray(item.bonus_ids) && item.bonus_ids.length > 0) {
+    const validBonuses = item.bonus_ids.filter((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0);
+    if (validBonuses.length > 0) {
+      params.push(`bonus=${validBonuses.join(":")}`);
+    }
+  }
+
+  return params.join("&");
+}
+
 
 // --- Sections ----------------------------------------------------------------
 
@@ -115,7 +157,7 @@ function slot(item: EquippedItem | undefined, language: string, gameVersion: str
     .join("\n");
   const itemId = typeof item.item_id === "number" && Number.isSafeInteger(item.item_id) && item.item_id > 0 ? item.item_id : undefined;
   const wowheadUrl = itemId === undefined ? undefined : wowheadItem(itemId, language, gameVersion);
-  const wowheadData = itemId === undefined ? undefined : [`item=${itemId}`, gameVersion === "retail" ? "" : `domain=${gameVersion}`].filter(Boolean).join("&");
+  const wowheadData = itemId === undefined ? undefined : wowheadItemData(item, itemId, gameVersion);
   const useWowheadTooltip = wowheadTooltips && wowheadUrl !== undefined;
   return html`
     <div
@@ -155,6 +197,7 @@ function slot(item: EquippedItem | undefined, language: string, gameVersion: str
     </div>
   `;
 }
+
 
 const equipment: Renderer = (ctx) => {
   const items: EquippedItem[] = attr(ctx, "character_equipment", "equipped_items_list") ?? [];
