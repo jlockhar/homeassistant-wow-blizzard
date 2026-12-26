@@ -401,47 +401,47 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
 
     @staticmethod
     def _parse_equipment(equipment: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Flatten the equipment endpoint into one entry per slot."""
-    items = []
-    for item in (equipment or {}).get("equipped_items") or []:
-        if not isinstance(item, dict):
-            continue
-        slot = item.get("slot") or {}
-        quality = item.get("quality") or {}
-        slot_type = slot.get("type", "UNKNOWN")
-        quality_type = (quality.get("type") or "").upper()
-
-        stats = {}
-        for stat in item.get("stats") or []:
-            if isinstance(stat, dict):
-                stat_type = (stat.get("type") or {}).get("name") or (stat.get("type") or {}).get("type")
-                if stat_type:
-                    stats[stat_type] = stat.get("value", 0)
-
-        transmog_item = (item.get("transmog") or {}).get("item") or {}
-        random_enchant = item.get("random_enchantment") or {}
-
-        items.append({
-            "slot": slot.get("name", slot_type.title()),
-            "slot_type": slot_type,
-            "name": item.get("name", "Unknown Item"),
-            "item_id": (item.get("item") or {}).get("id"),
-            "media_id": (item.get("media") or {}).get("id"),
-            # Missing in Classic; filled in from the item afterwards
-            "item_level": (item.get("level") or {}).get("value"),
-            "quality": quality.get("name", quality_type.title()),
-            "quality_color": ITEM_QUALITY_COLORS.get(quality_type, "#FFFFFF"),
-            "stats": stats,
-            # Transmogrified appearance, if any
-            "transmog": transmog_item.get("name"),
-            "transmog_item_id": transmog_item.get("id"),
-            # Random enchantment suffix (Classic / Era / Anniversary / Forever / legacy items)
-            "random_enchantment_id": random_enchant.get("id"),
-            "random_enchantment_name": random_enchant.get("name"),
-            # Retail bonus IDs (upgrade tracks, tertiary stats, sockets, crafted stats, etc.)
-            "bonus_ids": bonus_ids,
-        })
-    return items
+        """Flatten the equipment endpoint into one entry per slot."""
+        items = []
+        for item in (equipment or {}).get("equipped_items") or []:
+            if not isinstance(item, dict):
+                continue
+            slot = item.get("slot") or {}
+            quality = item.get("quality") or {}
+            slot_type = slot.get("type", "UNKNOWN")
+            quality_type = (quality.get("type") or "").upper()
+    
+            stats = {}
+            for stat in item.get("stats") or []:
+                if isinstance(stat, dict):
+                    stat_type = (stat.get("type") or {}).get("name") or (stat.get("type") or {}).get("type")
+                    if stat_type:
+                        stats[stat_type] = stat.get("value", 0)
+    
+            transmog_item = (item.get("transmog") or {}).get("item") or {}
+            random_enchant = item.get("random_enchantment") or {}
+    
+            items.append({
+                "slot": slot.get("name", slot_type.title()),
+                "slot_type": slot_type,
+                "name": item.get("name", "Unknown Item"),
+                "item_id": (item.get("item") or {}).get("id"),
+                "media_id": (item.get("media") or {}).get("id"),
+                # Missing in Classic; filled in from the item afterwards
+                "item_level": (item.get("level") or {}).get("value"),
+                "quality": quality.get("name", quality_type.title()),
+                "quality_color": ITEM_QUALITY_COLORS.get(quality_type, "#FFFFFF"),
+                "stats": stats,
+                # Transmogrified appearance, if any
+                "transmog": transmog_item.get("name"),
+                "transmog_item_id": transmog_item.get("id"),
+                # Random enchantment suffix (Classic / Era / Anniversary / Forever / legacy items)
+                "random_enchantment_id": random_enchant.get("id"),
+                "random_enchantment_name": random_enchant.get("name"),
+                # Retail bonus IDs (upgrade tracks, tertiary stats, sockets, crafted stats, etc.)
+                "bonus_ids": bonus_ids,
+            })
+        return items
 
 
     async def _fetch_server_data(self, realm: str, game_version: str = "retail", ruleset_id: Optional[int] = None) -> Dict[str, Any]:
