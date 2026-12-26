@@ -418,6 +418,28 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                     if stat_type:
                         stats[stat_type] = stat.get("value", 0)
 
+            enchantment_id = None
+            for ench in item.get("enchantments") or []:
+                if not isinstance(ench, dict):
+                    continue
+                ench_slot = ench.get("enchantment_slot") or {}
+                ench_slot_type = (ench_slot.get("type") or "").upper()
+                if ench_slot_type == "PERMANENT" or ench_slot.get("id") == 0:
+                    candidate = ench.get("enchantment_id")
+                    if isinstance(candidate, int) and not isinstance(candidate, bool) and candidate > 0:
+                        enchantment_id = candidate
+                        break
+
+            bonus_list = [
+                b for b in (item.get("bonus_list") or [])
+                if isinstance(b, int) and not isinstance(b, bool) and b > 0
+            ] or None
+
+            transmog_item = (item.get("transmog") or {}).get("item") or {}
+            transmog_id = transmog_item.get("id")
+            if not isinstance(transmog_id, int) or isinstance(transmog_id, bool) or transmog_id <= 0:
+                transmog_id = None
+
             items.append({
                 "slot": slot.get("name", slot_type.title()),
                 "slot_type": slot_type,
@@ -429,8 +451,13 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                 "quality": quality.get("name", quality_type.title()),
                 "quality_color": ITEM_QUALITY_COLORS.get(quality_type, "#FFFFFF"),
                 "stats": stats,
+                # Permanent enchantment, if any
+                "enchantment_id": enchantment_id,
+                # Item bonus IDs (e.g. random enchantment affixes), if any
+                "bonus_list": bonus_list,
                 # Transmogrified appearance, if any
-                "transmog": ((item.get("transmog") or {}).get("item") or {}).get("name"),
+                "transmog": transmog_item.get("name"),
+                "transmog_id": transmog_id,
             })
         return items
 

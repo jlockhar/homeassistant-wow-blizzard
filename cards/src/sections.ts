@@ -33,12 +33,55 @@ function wowheadTalents(code: string, language: string): string {
   return `https://www.wowhead.com${prefix}/talent-calc/blizzard/${encodeURIComponent(code)}`;
 }
 
+function positiveInt(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+
+function nonZeroInt(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value !== 0 ? value : undefined;
+}
+
+function bonusList(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ids = value.map(positiveInt).filter((id): id is number => id !== undefined);
+  return ids.length ? ids : undefined;
+}
+
+// Integration game_version -> Wowhead URL path prefix / data-wowhead domain.
+// Keep in sync with GAME_VERSIONS in custom_components/wow_blizzard/const.py.
+// Retail has no path prefix or domain parameter.
+const WOWHEAD_DOMAINS: Record<string, string> = {
+  retail: "",
+  classic: "mop-classic",
+  classic1x: "classic",
+  classicann: "tbc",
+  forever: "forever",
+};
+
+function wowheadDomain(gameVersion: string): string {
+  return WOWHEAD_DOMAINS[gameVersion.trim().toLowerCase()] ?? "";
+}
+
 /** Wowhead item page, using a localized site when available. */
-function wowheadItem(itemId: number, language: string, gameVersion: string): string {
+function wowheadItem(
+  itemId: number,
+  language: string,
+  domain: string,
+  enchantmentId?: number,
+  bonus?: number[],
+  randId?: number,
+): string {
   const lang = language.split("-")[0];
   const localePrefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
-  const versionPrefix = gameVersion === "retail" ? "" : `/${gameVersion}`;
-  return `https://www.wowhead.com${versionPrefix}${localePrefix}/item=${itemId}`;
+  const versionPrefix = domain ? `/${domain}` : "";
+  const query = [
+    enchantmentId === undefined ? "" : `ench=${enchantmentId}`,
+    bonus === undefined ? "" : `bonus=${bonus.join(":")}`,
+    randId === undefined ? "" : `rand=${randId}`,
+  ]
+    .filter(Boolean)
+    .join("&");
+  return `https://www.wowhead.com${versionPrefix}${localePrefix}/item=${itemId}${query ? `?${query}` : ""}`;
 }
 
 // --- Sections ----------------------------------------------------------------
@@ -107,15 +150,31 @@ const progress: Renderer = (ctx) => {
   `;
 };
 
-function slot(item: EquippedItem | undefined, language: string, gameVersion: string, wowheadTooltips: boolean) {
+function slot(item: EquippedItem | undefined, language: string, domain: string, wowheadTooltips: boolean) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
   const tooltip = [item.name, level ? `${item.slot} · ${level}` : item.slot, item.transmog ? `⟲ ${item.transmog}` : ""]
     .filter(Boolean)
     .join("\n");
-  const itemId = typeof item.item_id === "number" && Number.isSafeInteger(item.item_id) && item.item_id > 0 ? item.item_id : undefined;
-  const wowheadUrl = itemId === undefined ? undefined : wowheadItem(itemId, language, gameVersion);
-  const wowheadData = itemId === undefined ? undefined : [`item=${itemId}`, gameVersion === "retail" ? "" : `domain=${gameVersion}`].filter(Boolean).join("&");
+  const itemId = positiveInt(item.item_id);
+  const enchantmentId = positiveInt(item.enchantment_id);
+  const bonus = bonusList(item.bonus_list);
+  const randId = nonZeroInt(item.rand_id);
+  const transmogId = positiveInt(item.transmog_id);
+  const wowheadUrl = itemId === undefined ? undefined : wowheadItem(itemId, language, domain, enchantmentId, bonus, randId);
+  const wowheadData =
+    itemId === undefined
+      ? undefined
+      : [
+          `item=${itemId}`,
+          domain ? `domain=${domain}` : "",
+          enchantmentId === undefined ? "" : `ench=${enchantmentId}`,
+          bonus === undefined ? "" : `bonus=${bonus.join(":")}`,
+          randId === undefined ? "" : `rand=${randId}`,
+          transmogId === undefined ? "" : `transmog=${transmogId}`,
+        ]
+          .filter(Boolean)
+          .join("&");
   const useWowheadTooltip = wowheadTooltips && wowheadUrl !== undefined;
   return html`
     <div
@@ -146,8 +205,8 @@ function slot(item: EquippedItem | undefined, language: string, gameVersion: str
       ${useWowheadTooltip
         ? nothing
         : html`<span class="slot-tooltip">
-            ${itemId
-              ? html`<a href=${wowheadItem(itemId, language, gameVersion)} target="_blank" rel="noopener noreferrer">${item.name}</a>`
+            ${wowheadUrl
+              ? html`<a href=${wowheadUrl} target="_blank" rel="noopener noreferrer">${item.name}</a>`
               : item.name}
             <br />${level ? `${item.slot} · ${level}` : item.slot}
             ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
@@ -159,15 +218,16 @@ function slot(item: EquippedItem | undefined, language: string, gameVersion: str
 const equipment: Renderer = (ctx) => {
   const items: EquippedItem[] = attr(ctx, "character_equipment", "equipped_items_list") ?? [];
   if (!items.length) return nothing;
-  const gameVersion = attr(ctx, "character_equipment", "game_version") ?? "retail";
+  const rawVersion = attr(ctx, "character_equipment", "game_version") ?? ctx.profile.game_version;
+  const domain = wowheadDomain(typeof rawVersion === "string" ? rawVersion : "retail");
   const bySlot = new Map(items.map((item) => [item.slot_type, item]));
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
   return html`
     <div class="paperdoll">
-      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion, ctx.wowheadTooltips))}</div>
+      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
-      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion, ctx.wowheadTooltips))}</div>
-      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, gameVersion, ctx.wowheadTooltips))}</div>
+      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
+      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
     </div>
   `;
 };

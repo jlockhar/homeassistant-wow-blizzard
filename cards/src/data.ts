@@ -117,7 +117,11 @@ export interface EquippedItem {
   quality: string;
   quality_color: string;
   icon?: string | null;
+  enchantment_id?: number | null;
+  bonus_list?: number[] | null;
+  rand_id?: number | null;
   transmog?: string | null;
+  transmog_id?: number | null;
 }
 
 /** Paper doll layout: left column, right column, weapons below. */
