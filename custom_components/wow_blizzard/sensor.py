@@ -402,6 +402,10 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
     @staticmethod
     def _parse_equipment(equipment: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Flatten the equipment endpoint into one entry per slot."""
+
+        def _positive_int(value: Any) -> Optional[int]:
+            return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
         items = []
         for item in (equipment or {}).get("equipped_items") or []:
             if not isinstance(item, dict):
@@ -417,7 +421,7 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                     stat_type = (stat.get("type") or {}).get("name") or (stat.get("type") or {}).get("type")
                     if stat_type:
                         stats[stat_type] = stat.get("value", 0)
-                        
+
             enchantment_id = None
             for ench in item.get("enchantments") or []:
                 if not isinstance(ench, dict):
@@ -425,27 +429,48 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                 ench_slot = ench.get("enchantment_slot") or {}
                 ench_slot_type = (ench_slot.get("type") or "").upper()
                 if ench_slot_type == "PERMANENT" or ench_slot.get("id") == 0:
-                    candidate = ench.get("enchantment_id")
-                    if isinstance(candidate, int) and not isinstance(candidate, bool) and candidate > 0:
+                    candidate = _positive_int(ench.get("enchantment_id"))
+                    if candidate is not None:
                         enchantment_id = candidate
                         break
+
+            sockets = []
+            gem_count = 0
+            for sock in item.get("sockets") or []:
+                if not isinstance(sock, dict):
+                    continue
+                socket_type_obj = sock.get("socket_type") or {}
+                socket_type = socket_type_obj.get("type") or socket_type_obj.get("name")
+                gem_item = sock.get("item") or {}
+                gem_id = _positive_int(gem_item.get("id"))
+                if gem_id is not None:
+                    gem_count += 1
+                sockets.append({
+                    "socket_type": socket_type,
+                    "item_id": gem_id,
+                    "name": gem_item.get("name") if gem_id is not None else None,
+                    "display_string": sock.get("display_string"),
+                })
+
+            socket_count = len(sockets)
+            has_empty_socket = gem_count < socket_count
+
             transmog_item = (item.get("transmog") or {}).get("item") or {}
-            transmog_id = transmog_item.get("id")
-            
+            transmog_id = _positive_int(transmog_item.get("id"))
+
             bonus_list = [
-                b for b in (item.get("bonus_list") or [])
-                if isinstance(b, int) and not isinstance(b, bool) and b > 0
+                b for b in (
+                    _positive_int(raw) for raw in (item.get("bonus_list") or [])
+                )
+                if b is not None
             ] or None
-            
-            if not isinstance(transmog_id, int) or isinstance(transmog_id, bool) or transmog_id <= 0:
-                transmog_id = None
-                
+
             items.append({
                 "slot": slot.get("name", slot_type.title()),
                 "slot_type": slot_type,
                 "name": item.get("name", "Unknown Item"),
-                "item_id": (item.get("item") or {}).get("id"),
-                "media_id": (item.get("media") or {}).get("id"),
+                "item_id": _positive_int((item.get("item") or {}).get("id")),
+                "media_id": _positive_int((item.get("media") or {}).get("id")),
                 # Missing in Classic; filled in from the item afterwards
                 "item_level": (item.get("level") or {}).get("value"),
                 "quality": quality.get("name", quality_type.title()),
@@ -453,10 +478,16 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                 "stats": stats,
                 # Permanent enchantment, if any
                 "enchantment_id": enchantment_id,
+                "has_enchant": enchantment_id is not None,
+                # Sockets & slotted gems (normalized for UI badges)
+                "sockets": sockets,
+                "socket_count": socket_count,
+                "gem_count": gem_count,
+                "has_empty_socket": has_empty_socket,
                 # Item bonus IDs (e.g. random enchantment affixes), if any
                 "bonus_list": bonus_list,
                 # Transmogrified appearance, if any
-                "transmog": transmog_item.get("name"),
+                "transmog": transmog_item.get("name") if transmog_id is not None else None,
                 "transmog_id": transmog_id,
             })
         return items

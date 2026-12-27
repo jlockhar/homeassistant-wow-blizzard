@@ -524,13 +524,58 @@ export const blockStyles = css`
     display: block;
     border-radius: 2px;
   }
+  .slot-badges {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    max-width: calc(100% - 2px);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .slot-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+    min-width: 10px;
+    height: 11px;
+    border-radius: 2px;
+    font-size: 0.56rem;
+    font-weight: 700;
+    line-height: 1;
+    background: rgba(0, 0, 0, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    text-shadow: 0 0 2px #000;
+    pointer-events: none;
+  }
+  .badge-socket.filled {
+    color: #5ce1e6;
+    border-color: rgba(92, 225, 230, 0.55);
+  }
+  .badge-socket.empty {
+    color: #ffb020;
+    border-color: rgba(255, 176, 32, 0.75);
+  }
+  .badge-enchant {
+    color: #1eff00;
+    border-color: rgba(30, 255, 0, 0.55);
+  }
+  .badge-transmog {
+    color: #d084ff;
+    border-color: rgba(208, 132, 255, 0.55);
+  }
   .slot-ilvl {
     position: absolute;
     right: 1px;
     bottom: 0;
+    z-index: 1;
     font-size: 0.65rem;
     font-weight: 700;
     color: #fff;
     text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 2px #000;
+    pointer-events: none;
   }
 `;

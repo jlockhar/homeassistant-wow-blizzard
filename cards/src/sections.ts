@@ -41,7 +41,7 @@ function wowheadTalents(code: string, language: string): string {
   return `https://www.wowhead.com${prefix}/talent-calc/blizzard/${encodeURIComponent(code)}`;
 }
 
-// Get bonus enchants (aka random enchantments) used in some versions 
+// Get bonus enchants (aka random enchantments) used in some versions
 function bonusList(value: unknown): number[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const ids = value.map(positiveInt).filter((id): id is number => id !== undefined);
@@ -70,6 +70,7 @@ function wowheadItem(
   enchantmentId?: number,
   bonus?: number[],
   randId?: number,
+  transmogId?: number,
 ): string {
   const lang = language.split("-")[0];
   const localePrefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
@@ -78,10 +79,75 @@ function wowheadItem(
     enchantmentId === undefined ? "" : `ench=${enchantmentId}`,
     bonus === undefined ? "" : `bonus=${bonus.join(":")}`,
     randId === undefined ? "" : `rand=${randId}`,
+    transmogId === undefined ? "" : `transmog=${transmogId}`,
   ]
     .filter(Boolean)
     .join("&");
   return `https://www.wowhead.com${versionPrefix}${localePrefix}/item=${itemId}${query ? `?${query}` : ""}`;
+}
+
+interface SlotBadgeState {
+  socketTotal: number;
+  gemCount: number;
+  hasEmptySocket: boolean;
+  hasEnchant: boolean;
+  hasTransmog: boolean;
+  summary: string;
+}
+
+/** Compute normalized socket/gem, enchant, and transmog indicators for a slot. */
+function slotBadgeState(item: EquippedItem): SlotBadgeState {
+  const sockets = Array.isArray(item.sockets) ? item.sockets : [];
+  const socketTotal =
+    typeof item.socket_count === "number" && item.socket_count >= 0 ? item.socket_count : sockets.length;
+  const parsedGems = sockets.filter((s) => positiveInt(s?.item_id) !== undefined).length;
+  const gemCount = typeof item.gem_count === "number" && item.gem_count >= 0 ? item.gem_count : parsedGems;
+  const hasEmptySocket =
+    typeof item.has_empty_socket === "boolean"
+      ? item.has_empty_socket
+      : socketTotal > 0 && gemCount < socketTotal;
+
+  const hasEnchant = item.has_enchant === true || positiveInt(item.enchantment_id) !== undefined;
+  const hasTransmog = positiveInt(item.transmog_id) !== undefined || Boolean(item.transmog);
+
+  const parts: string[] = [];
+  if (socketTotal > 0) {
+    parts.push(hasEmptySocket ? `Gems ${gemCount}/${socketTotal} (empty)` : `Gems ${gemCount}/${socketTotal}`);
+  }
+  if (hasEnchant) {
+    parts.push("Enchanted");
+  }
+  if (hasTransmog) {
+    parts.push(item.transmog ? `Transmog: ${item.transmog}` : "Transmog");
+  }
+
+  return {
+    socketTotal,
+    gemCount,
+    hasEmptySocket,
+    hasEnchant,
+    hasTransmog,
+    summary: parts.join(" · "),
+  };
+}
+
+/** Render compact corner badges for sockets/gems, permanent enchants, and transmog. */
+function renderSlotBadges(badges: SlotBadgeState) {
+  const showSockets = badges.socketTotal > 0;
+  if (!showSockets && !badges.hasEnchant && !badges.hasTransmog) return nothing;
+
+  const socketClass = badges.hasEmptySocket
+    ? "slot-badge badge-socket empty"
+    : "slot-badge badge-socket filled";
+  const socketText = badges.hasEmptySocket ? `${badges.gemCount}/${badges.socketTotal}` : `◆${badges.gemCount}`;
+
+  return html`
+    <span class="slot-badges" title=${badges.summary} aria-hidden="true">
+      ${showSockets ? html`<span class=${socketClass}>${socketText}</span>` : nothing}
+      ${badges.hasEnchant ? html`<span class="slot-badge badge-enchant">E</span>` : nothing}
+      ${badges.hasTransmog ? html`<span class="slot-badge badge-transmog">⟲</span>` : nothing}
+    </span>
+  `;
 }
 
 // --- Sections ----------------------------------------------------------------
@@ -153,7 +219,13 @@ const progress: Renderer = (ctx) => {
 function slot(item: EquippedItem | undefined, language: string, domain: string, wowheadTooltips: boolean) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
-  const tooltip = [item.name, level ? `${item.slot} · ${level}` : item.slot, item.transmog ? `⟲ ${item.transmog}` : ""]
+  const badges = slotBadgeState(item);
+  const tooltip = [
+    item.name,
+    level ? `${item.slot} · ${level}` : item.slot,
+    badges.summary || undefined,
+    item.transmog ? `⟲ ${item.transmog}` : undefined,
+  ]
     .filter(Boolean)
     .join("\n");
   const itemId = positiveInt(item.item_id);
@@ -161,7 +233,10 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
   const bonus = bonusList(item.bonus_list);
   const randId = nonZeroInt(item.rand_id);
   const transmogId = positiveInt(item.transmog_id);
-  const wowheadUrl = itemId === undefined ? undefined : wowheadItem(itemId, language, domain, enchantmentId, bonus, randId);
+  const wowheadUrl =
+    itemId === undefined
+      ? undefined
+      : wowheadItem(itemId, language, domain, enchantmentId, bonus, randId, transmogId);
   const wowheadData =
     itemId === undefined
       ? undefined
@@ -201,6 +276,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
             ><img src=${item.icon} alt="" loading="lazy" /></a>`
           : html`<img src=${item.icon} alt=${item.name} loading="lazy" />`
         : nothing}
+      ${renderSlotBadges(badges)}
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
       ${useWowheadTooltip
         ? nothing
@@ -209,6 +285,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
               ? html`<a href=${wowheadUrl} target="_blank" rel="noopener noreferrer">${item.name}</a>`
               : item.name}
             <br />${level ? `${item.slot} · ${level}` : item.slot}
+            ${badges.summary ? html`<br />${badges.summary}` : nothing}
             ${item.transmog ? html`<br />⟲ ${item.transmog}` : nothing}
           </span>`}
     </div>

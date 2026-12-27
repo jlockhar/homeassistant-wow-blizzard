@@ -108,20 +108,34 @@ export function factionOf(type: unknown): Faction {
   return value === "alliance" || value === "horde" ? value : "neutral";
 }
 
+export interface EquippedSocket {
+  socket_type?: string | null;
+  item_id?: number | null;
+  name?: string | null;
+  display_string?: string | null;
+}
+
 export interface EquippedItem {
   slot: string;
   slot_type: string;
   name: string;
   item_id?: number | null;
+  media_id?: number | null;
   item_level: number | null;
   quality: string;
   quality_color: string;
   icon?: string | null;
-  transmog?: string | null;
-  transmog_id?: number | null;
+  stats?: Record<string, number>;
   enchantment_id?: number | null;
+  has_enchant?: boolean;
+  sockets?: EquippedSocket[];
+  socket_count?: number;
+  gem_count?: number;
+  has_empty_socket?: boolean;
   bonus_list?: number[] | null;
   rand_id?: number | null;
+  transmog?: string | null;
+  transmog_id?: number | null;
 }
 
 /** Paper doll layout: left column, right column, weapons below. */
