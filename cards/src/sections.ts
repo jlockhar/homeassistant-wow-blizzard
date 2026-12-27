@@ -167,7 +167,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
       ? undefined
       : [
           `item=${itemId}`,
-          gameVersion === "retail" ? "" : `domain=${domain}`,
+          domain ? `domain=${domain}` : "",
           enchantmentId === undefined ? "" : `ench=${enchantmentId}`,
           bonus === undefined ? "" : `bonus=${bonus.join(":")}`,
           randId === undefined ? "" : `rand=${randId}`,
