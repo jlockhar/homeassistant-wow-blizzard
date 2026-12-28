@@ -461,7 +461,7 @@ export const blockStyles = css`
     justify-content: center;
     gap: 6px;
   }
-  .slot {
+  slot {
     position: relative;
     width: 40px;
     height: 40px;
@@ -469,6 +469,7 @@ export const blockStyles = css`
     border: 2px solid var(--quality, #333);
     background: #000;
     box-shadow: 0 0 6px color-mix(in srgb, var(--quality, #000) 40%, transparent);
+    overflow: hidden;
   }
   .slot-tooltip {
     display: none;
@@ -517,61 +518,95 @@ export const blockStyles = css`
     background: rgba(0, 0, 0, 0.35);
     box-shadow: none;
   }
+  /* Shimmering border frame rendered underneath the icon and pips */
+  .slot.enchanted::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 6px;
+    padding: 2px;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      rgba(30, 255, 0, 0.15),
+      rgba(130, 255, 160, 0.95),
+      rgba(30, 255, 0, 0.2),
+      rgba(190, 255, 210, 0.95),
+      rgba(30, 255, 0, 0.15)
+    );
+    background-size: 260% 260%;
+    animation: enchant-shimmer 3.2s linear infinite;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  @keyframes enchant-shimmer {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
   .slot img,
-  .slot-wowhead img {
+  .slot-wowhead {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     display: block;
     border-radius: 2px;
   }
+  /* Individual socket pips centered on the right edge, filling top-to-bottom */
+  .slot-pips {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    pointer-events: none;
+  }
+  .slot-pip {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    box-shadow: 0 0 2px #000;
+    pointer-events: none;
+  }
+  .slot-pip.filled {
+    background: #5ce1e6;
+    border: 1px solid rgba(220, 255, 255, 0.9);
+  }
+  .slot-pip.empty {
+    background: rgba(15, 18, 24, 0.85);
+    border: 1px solid rgba(255, 176, 32, 0.9);
+  }
   .slot-badges {
     position: absolute;
     top: 1px;
     left: 1px;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     gap: 1px;
     max-width: calc(100% - 2px);
     pointer-events: none;
-    z-index: 1;
-  }
-  .slot-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 2px;
-    min-width: 10px;
-    height: 11px;
-    border-radius: 2px;
-    font-size: 0.56rem;
-    font-weight: 700;
-    line-height: 1;
-    background: rgba(0, 0, 0, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    text-shadow: 0 0 2px #000;
-    pointer-events: none;
-  }
-  .badge-socket.filled {
-    color: #5ce1e6;
-    border-color: rgba(92, 225, 230, 0.55);
-  }
-  .badge-socket.empty {
-    color: #ffb020;
-    border-color: rgba(255, 176, 32, 0.75);
-  }
-  .badge-enchant {
-    color: #1eff00;
-    border-color: rgba(30, 255, 0, 0.55);
-  }
-  .badge-transmog {
-    color: #d084ff;
-    border-color: rgba(208, 132, 255, 0.55);
   }
   .slot-ilvl {
     position: absolute;
     right: 1px;
     bottom: 0;
-    z-index: 1;
+    z-index: 2;
     font-size: 0.65rem;
     font-weight: 700;
     color: #fff;

@@ -131,24 +131,32 @@ function slotBadgeState(item: EquippedItem): SlotBadgeState {
   };
 }
 
-/** Render compact corner badges for sockets/gems, permanent enchants, and transmog. */
-function renderSlotBadges(badges: SlotBadgeState) {
-  const showSockets = badges.socketTotal > 0;
-  if (!showSockets && !badges.hasEnchant && !badges.hasTransmog) return nothing;
-
-  const socketClass = badges.hasEmptySocket
-    ? "slot-badge badge-socket empty"
-    : "slot-badge badge-socket filled";
-  const socketText = badges.hasEmptySocket ? `${badges.gemCount}/${badges.socketTotal}` : `◆${badges.gemCount}`;
+/** Render up to 4 socket pips centered on the right edge (filled top-to-bottom). */
+function renderSocketPips(badges: SlotBadgeState) {
+  const pipCount = Math.min(Math.max(badges.socketTotal, 0), 4);
+  if (pipCount === 0) return nothing;
+  const filledCount = Math.min(Math.max(badges.gemCount, 0), pipCount);
 
   return html`
-    <span class="slot-badges" title=${badges.summary} aria-hidden="true">
-      ${showSockets ? html`<span class=${socketClass}>${socketText}</span>` : nothing}
-      ${badges.hasEnchant ? html`<span class="slot-badge badge-enchant">E</span>` : nothing}
-      ${badges.hasTransmog ? html`<span class="slot-badge badge-transmog">⟲</span>` : nothing}
+    <span class="slot-pips" title=${badges.summary} aria-hidden="true">
+      ${Array.from({ length: pipCount }, (_, idx) => html`
+        <span class=${idx < filledCount ? "slot-pip filled" : "slot-pip empty"}></span>
+      `)}
     </span>
   `;
 }
+
+/** Render compact corner badges (transmog indicator; sockets use right-edge pips). */
+function renderSlotBadges(badges: SlotBadgeState) {
+  if (!badges.hasTransmog) return nothing;
+
+  return html`
+    <span class="slot-badges" title=${badges.summary} aria-hidden="true">
+      <span class="slot-badge badge-transmog">⟲</span>
+    </span>
+  `;
+}
+
 
 // --- Sections ----------------------------------------------------------------
 
@@ -251,9 +259,10 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
           .filter(Boolean)
           .join("&");
   const useWowheadTooltip = wowheadTooltips && wowheadUrl !== undefined;
+
   return html`
     <div
-      class="slot"
+      class=${badges.hasEnchant ? "slot enchanted" : "slot"}
       style="--quality: ${item.quality_color}"
       role="group"
       aria-label=${tooltip}
@@ -277,6 +286,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
           : html`<img src=${item.icon} alt=${item.name} loading="lazy" />`
         : nothing}
       ${renderSlotBadges(badges)}
+      ${renderSocketPips(badges)}
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
       ${useWowheadTooltip
         ? nothing
