@@ -225,19 +225,7 @@ const progress: Renderer = (ctx) => {
   `;
 };
 
-function enchantTiming(item: EquippedItem): { delay: string; duration: string } {
-  const seed = `${item.slot_type}:${item.item_id ?? 0}:${item.enchantment_id ?? 0}`;
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 33 + seed.charCodeAt(i)) % 1000003;
-  }
-  const delay = -((hash % 490) / 100);
-  const duration = 3.6 + ((hash >> 4) % 140) / 100;
-  return {
-    delay: `${Number.isFinite(delay) ? delay.toFixed(2) : "-1.20"}s`,
-    duration: `${Number.isFinite(duration) ? duration.toFixed(2) : "4.20"}s`,
-  };
-}
+
 
 const ENCHANT_PHASE_COUNT = 8;
 
@@ -257,15 +245,6 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
    const slotClasses = badges.hasEnchant
     ? `slot enchanted enchant-p${enchantPhaseBucket(item)}`
     : "slot";
-  const slotStyles = {
-    "--quality": item.quality_color || "#333",
-    ...(timing
-      ? {
-          "--enchant-delay": timing.delay,
-          "--enchant-duration": timing.duration,
-        }
-      : {}),
-  };
   const tooltip = [
     item.name,
     level ? `${item.slot} · ${level}` : item.slot,
