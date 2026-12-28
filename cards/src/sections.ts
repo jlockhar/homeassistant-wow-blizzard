@@ -14,6 +14,7 @@ import {
 } from "./data";
 import type { StringKey } from "./i18n";
 import { hideWowheadTooltip, moveWowheadTooltip, showWowheadTooltip, touchWowheadTooltip } from "./wowhead";
+import { styleMap } from "lit/directives/style-map.js";
 
 export interface SectionContext extends BlockContext {
   profile: Record<string, any>;
@@ -230,9 +231,12 @@ function enchantTiming(item: EquippedItem): { delay: string; duration: string } 
   for (let i = 0; i < seed.length; i += 1) {
     hash = (hash * 33 + seed.charCodeAt(i)) % 1000003;
   }
-  const delay = -((hash % 490) / 100).toFixed(2); // -4.90s to 0.00s
-  const duration = (3.6 + ((hash >> 4) % 140) / 100).toFixed(2); // 3.60s to 4.99s
-  return { delay: `${delay}s`, duration: `${duration}s` };
+  const delay = -((hash % 490) / 100);
+  const duration = 3.6 + ((hash >> 4) % 140) / 100;
+  return {
+    delay: `${Number.isFinite(delay) ? delay.toFixed(2) : "-1.20"}s`,
+    duration: `${Number.isFinite(duration) ? duration.toFixed(2) : "4.20"}s`,
+  };
 }
 
 function slot(item: EquippedItem | undefined, language: string, domain: string, wowheadTooltips: boolean) {
@@ -240,12 +244,15 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
   const level = item.item_level || undefined;
   const badges = slotBadgeState(item);
   const timing = badges.hasEnchant ? enchantTiming(item) : undefined;
-  const slotStyle = [
-    `--quality: ${item.quality_color}`,
-    timing ? `--enchant-delay: ${timing.delay}; --enchant-duration: ${timing.duration}` : "",
-  ]
-    .filter(Boolean)
-    .join("; ");
+  const slotStyles = {
+    "--quality": item.quality_color || "#333",
+    ...(timing
+      ? {
+          "--enchant-delay": timing.delay,
+          "--enchant-duration": timing.duration,
+        }
+      : {}),
+  };
   const tooltip = [
     item.name,
     level ? `${item.slot} · ${level}` : item.slot,
@@ -281,7 +288,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
   return html`
     <div
       class=${badges.hasEnchant ? "slot enchanted" : "slot"}
-      style=${slotStyle}
+      style=${styleMap(slotStyles)}
       role="group"
       aria-label=${tooltip}
       tabindex="0"

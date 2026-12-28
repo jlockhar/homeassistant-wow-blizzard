@@ -514,7 +514,10 @@ export const blockStyles = css`
       linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: enchant-border-glint var(--enchant-duration, 4.2s) ease-in-out infinite;
+    animation-name: enchant-border-glint;
+    animation-duration: var(--enchant-duration, 4.2s);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
     animation-delay: var(--enchant-delay, 0s);
   }
   }
@@ -573,7 +576,7 @@ export const blockStyles = css`
   /* Gem pips: diamonds centered further outside the right border */
   .slot-pips {
     position: absolute;
-    right: -8px;
+    right: -7px;
     top: 50%;
     transform: translateY(-50%);
     z-index: 3;
@@ -589,9 +592,9 @@ export const blockStyles = css`
     height: 6px;
     border-radius: 1.5px;
     transform: rotate(45deg);
-    border: 1.5px solid var(--quality, #c8a95c);
+    border: 1.5px solid var(--wow-gold, #c8a95c);
     box-shadow:
-      inset 0 0 0 1px var(--wow-gold, #c8a95c),
+      inset 0 0 0 1px var(--quality, #c8a95c),
       0 0 2px rgba(0, 0, 0, 0.95);
     pointer-events: none;
   }
@@ -601,7 +604,7 @@ export const blockStyles = css`
   }
 
   .slot-pip.empty {
-    background: rgba(12, 14, 20, 0.92);
+    background: rgba(150, 127, 68, 0.92);
   }
 
   /* Transmog pill: bottom-left corner, glyph nudged up for optical centering */
@@ -640,7 +643,7 @@ export const blockStyles = css`
   .slot-badge.badge-transmog::first-line,
   .badge-transmog-glyph {
     position: relative;
-    top: -0.75px;
+    top: -1px;
   }
 
   .slot-ilvl {
