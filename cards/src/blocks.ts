@@ -514,8 +514,9 @@ export const blockStyles = css`
       linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: enchant-border-glint 4.2s ease-in-out infinite;
+    animation: enchant-border-glint var(--enchant-duration, 4.2s) ease-in-out infinite;
     animation-delay: var(--enchant-delay, 0s);
+  }
   }
 
   @keyframes enchant-border-glint {
@@ -569,24 +570,25 @@ export const blockStyles = css`
     display: block;
     border-radius: 2px;
   }
-  /* Gem pips centered on the right border: slot quality outer, --wow-gold inner */
+  /* Gem pips: diamonds centered further outside the right border */
   .slot-pips {
     position: absolute;
-    right: -4px;
+    right: -8px;
     top: 50%;
     transform: translateY(-50%);
     z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: 5px;
     pointer-events: none;
   }
 
   .slot-pip {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
+    width: 6px;
+    height: 6px;
+    border-radius: 1.5px;
+    transform: rotate(45deg);
     border: 1.5px solid var(--quality, #c8a95c);
     box-shadow:
       inset 0 0 0 1px var(--wow-gold, #c8a95c),
@@ -602,7 +604,7 @@ export const blockStyles = css`
     background: rgba(12, 14, 20, 0.92);
   }
 
-  /* Transmog pill centered on the bottom-left corner, sized like a pip */
+  /* Transmog pill: bottom-left corner, glyph nudged up for optical centering */
   .slot-badges {
     position: absolute;
     left: 0;
@@ -623,7 +625,7 @@ export const blockStyles = css`
     min-width: 12px;
     padding: 0;
     border-radius: 999px;
-    font-size: 0.56rem;
+    font-size: 0.58rem;
     font-weight: 700;
     line-height: 1;
     color: #d084ff;
@@ -633,6 +635,12 @@ export const blockStyles = css`
       inset 0 0 0 1px var(--wow-gold, #c8a95c),
       0 0 2px rgba(0, 0, 0, 0.95);
     pointer-events: none;
+  }
+
+  .slot-badge.badge-transmog::first-line,
+  .badge-transmog-glyph {
+    position: relative;
+    top: -0.75px;
   }
 
   .slot-ilvl {

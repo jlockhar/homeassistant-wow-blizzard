@@ -224,10 +224,28 @@ const progress: Renderer = (ctx) => {
   `;
 };
 
+function enchantTiming(item: EquippedItem): { delay: string; duration: string } {
+  const seed = `${item.slot_type}:${item.item_id ?? 0}:${item.enchantment_id ?? 0}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 33 + seed.charCodeAt(i)) % 1000003;
+  }
+  const delay = -((hash % 490) / 100).toFixed(2); // -4.90s to 0.00s
+  const duration = (3.6 + ((hash >> 4) % 140) / 100).toFixed(2); // 3.60s to 4.99s
+  return { delay: `${delay}s`, duration: `${duration}s` };
+}
+
 function slot(item: EquippedItem | undefined, language: string, domain: string, wowheadTooltips: boolean) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
   const badges = slotBadgeState(item);
+  const timing = badges.hasEnchant ? enchantTiming(item) : undefined;
+  const slotStyle = [
+    `--quality: ${item.quality_color}`,
+    timing ? `--enchant-delay: ${timing.delay}; --enchant-duration: ${timing.duration}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
   const tooltip = [
     item.name,
     level ? `${item.slot} · ${level}` : item.slot,
