@@ -461,7 +461,7 @@ export const blockStyles = css`
     justify-content: center;
     gap: 6px;
   }
-  slot {
+  .slot {
     position: relative;
     width: 40px;
     height: 40px;
