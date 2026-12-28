@@ -517,7 +517,16 @@ export const blockStyles = css`
     animation: enchant-border-glint 4.2s ease-in-out infinite;
   }
   }
-
+  
+  .slot.enchant-p0::before { animation-delay: 0s;     animation-duration: 3.7s; }
+  .slot.enchant-p1::before { animation-delay: -0.65s; animation-duration: 4.1s; }
+  .slot.enchant-p2::before { animation-delay: -1.3s;  animation-duration: 4.5s; }
+  .slot.enchant-p3::before { animation-delay: -1.95s; animation-duration: 3.9s; }
+  .slot.enchant-p4::before { animation-delay: -2.6s;  animation-duration: 4.8s; }
+  .slot.enchant-p5::before { animation-delay: -3.25s; animation-duration: 4.3s; }
+  .slot.enchant-p6::before { animation-delay: -3.8s;  animation-duration: 4.6s; }
+  .slot.enchant-p7::before { animation-delay: -4.15s; animation-duration: 4.0s; }
+  
   @keyframes enchant-border-glint {
     0%, 65% {
       background-position: 130% 130%;
