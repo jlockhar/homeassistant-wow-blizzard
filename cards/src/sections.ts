@@ -239,11 +239,24 @@ function enchantTiming(item: EquippedItem): { delay: string; duration: string } 
   };
 }
 
+const ENCHANT_PHASE_COUNT = 8;
+
+function enchantPhaseBucket(item: EquippedItem): number {
+  const seed = `${item.slot_type}:${item.item_id ?? 0}:${item.enchantment_id ?? 0}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 33 + seed.charCodeAt(i)) % 1000003;
+  }
+  return Math.abs(hash) % ENCHANT_PHASE_COUNT;
+}
+
 function slot(item: EquippedItem | undefined, language: string, domain: string, wowheadTooltips: boolean) {
   if (!item) return html`<div class="slot empty"></div>`;
   const level = item.item_level || undefined;
   const badges = slotBadgeState(item);
-  const timing = badges.hasEnchant ? enchantTiming(item) : undefined;
+   const slotClasses = badges.hasEnchant
+    ? `slot enchanted enchant-p${enchantPhaseBucket(item)}`
+    : "slot";
   const slotStyles = {
     "--quality": item.quality_color || "#333",
     ...(timing
@@ -287,8 +300,8 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
 
   return html`
     <div
-      class=${badges.hasEnchant ? "slot enchanted" : "slot"}
-      style=${styleMap(slotStyles)}
+      class=${slotClasses}
+      style=${styleMap({ "--quality": item.quality_color || "#333" })}
       role="group"
       aria-label=${tooltip}
       tabindex="0"

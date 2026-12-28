@@ -514,12 +514,7 @@ export const blockStyles = css`
       linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation-name: enchant-border-glint;
-    animation-duration: var(--enchant-duration, 4.2s);
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
-    animation-delay: var(--enchant-delay, 0s);
-    animation-play-state: running;
+    animation: enchant-border-glint 4.2s ease-in-out infinite;
   }
   }
 
@@ -577,7 +572,7 @@ export const blockStyles = css`
   /* Gem pips: diamonds centered further outside the right border */
   .slot-pips {
     position: absolute;
-    right: -7px;
+    right: -5px;
     top: 50%;
     transform: translateY(-50%);
     z-index: 3;
