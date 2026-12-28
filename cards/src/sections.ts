@@ -132,6 +132,16 @@ function slotBadgeState(item: EquippedItem): SlotBadgeState {
   };
 }
 
+function gemIds(item: EquippedItem): number[] | undefined {
+  const sockets = item.sockets;
+  if (!Array.isArray(sockets) || sockets.length === 0) {
+    return undefined;
+  }
+
+  const ids = sockets.map((socket) => positiveInt(socket.item_id) ?? 0);
+  return ids.some((id) => id > 0) ? ids : undefined;
+}
+
 /** Render up to 4 socket pips centered on the right edge (filled top-to-bottom). */
 function renderSocketPips(badges: SlotBadgeState) {
   const pipCount = Math.min(Math.max(badges.socketTotal, 0), 4);
@@ -258,6 +268,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
   const bonus = bonusList(item.bonus_list);
   const randId = nonZeroInt(item.rand_id);
   const transmogId = positiveInt(item.transmog_id);
+  const gems = gemIds(item);
   const wowheadUrl =
     itemId === undefined
       ? undefined
@@ -272,6 +283,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
           bonus === undefined ? "" : `bonus=${bonus.join(":")}`,
           randId === undefined ? "" : `rand=${randId}`,
           transmogId === undefined ? "" : `transmog=${transmogId}`,
+          gems === undefined ? "" : `gems=${gems.join(":")}`,
         ]
           .filter(Boolean)
           .join("&");
