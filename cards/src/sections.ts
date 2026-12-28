@@ -281,7 +281,7 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
   return html`
     <div
       class=${badges.hasEnchant ? "slot enchanted" : "slot"}
-      style="--quality: ${item.quality_color}"
+      style=${slotStyle}
       role="group"
       aria-label=${tooltip}
       tabindex="0"
