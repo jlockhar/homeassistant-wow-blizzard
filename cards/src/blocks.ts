@@ -519,6 +519,7 @@ export const blockStyles = css`
     animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
     animation-delay: var(--enchant-delay, 0s);
+    animation-play-state: running;
   }
   }
 
