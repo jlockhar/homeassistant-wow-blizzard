@@ -338,14 +338,17 @@ const equipment: Renderer = (ctx) => {
   const domain = wowheadDomain(typeof rawVersion === "string" ? rawVersion : "retail");
   const bySlot = new Map(items.map((item) => [item.slot_type, item]));
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
-  return html`
-    <div class="paperdoll">
+
+  return section(
+    ctx,
+    "section_equipment",
+    html`<div class="paperdoll">
       <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
       <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
       <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
-    </div>
-  `;
+    </div>`,
+  );
 };
 
 const PRIMARY_STATS: Array<[string, StringKey]> = [
