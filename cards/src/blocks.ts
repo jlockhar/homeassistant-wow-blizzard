@@ -502,6 +502,7 @@ export const blockStyles = css`
     grid-template-columns: auto 1fr auto;
     gap: 6px 10px;
     padding-inline: 8px;
+    padding-bottom: 8px;
   }
   .slots {
     display: flex;
