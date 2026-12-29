@@ -555,6 +555,7 @@ export const blockStyles = css`
     font-weight: 700;
     color: #fff;
     text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 2px #000;
+    pointer-events: none;
   }
   
   .slot-wowhead {
