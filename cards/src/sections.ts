@@ -262,8 +262,11 @@ function slot(item: EquippedItem | undefined, language: string, domain: string, 
           .join("&");
   const useWowheadTooltip = wowheadTooltips && wowheadUrl !== undefined;
   
-  return html`
-    <div class="slot" style="--quality: ${item.quality_color}" title=${useWowheadTooltip ? nothing : tooltip}>
+  return html`<div 
+    class=${slotClasses} 
+    style="--quality: ${item.quality_color}" 
+    title=${useWowheadTooltip ? nothing : tooltip}
+    >
       ${item.icon
         ? useWowheadTooltip
           ? html`<a
@@ -300,14 +303,12 @@ const equipment: Renderer = (ctx) => {
   return section(
     ctx,
     "section_equipment",
-    return html`
-    <div class="paperdoll">
-      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
+    html`<div class="paperdoll">
+      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips, showSlotEffects))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
-      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
-      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
-    </div>
-  `;
+      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips, showSlotEffects))}</div>
+      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips, showSlotEffects))}</div>
+    </div>`,
   );
 };
 
