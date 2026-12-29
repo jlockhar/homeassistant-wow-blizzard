@@ -13,23 +13,33 @@ import {
   type SectionId,
 } from "./data";
 import type { StringKey } from "./i18n";
+import { 
+  wowheadTalents,
+  wowheadBonusList,
+  wowheadDomain,
+  wowheadItem,
+  hideWowheadTooltip, 
+  moveWowheadTooltip, 
+  showWowheadTooltip, 
+  touchWowheadTooltip 
+} from "./wowhead";
 
 export interface SectionContext extends BlockContext {
   profile: Record<string, any>;
   render?: string;
+  wowheadTooltips?: boolean;
   showSlotEffects?: boolean;
 }
 
 type Renderer = (ctx: SectionContext) => TemplateResult | typeof nothing;
 
-// Wowhead has its own pages for these languages; others use the English one
-const WOWHEAD_LANGUAGES = ["de", "es", "fr", "it", "pt", "ru", "ko", "cn"];
 
-/** Wowhead's talent calculator with a loadout code, the same code the game exports. */
-function wowheadTalents(code: string, language: string): string {
-  const lang = language.split("-")[0];
-  const prefix = WOWHEAD_LANGUAGES.includes(lang) ? `/${lang}` : "";
-  return `https://www.wowhead.com${prefix}/talent-calc/blizzard/${encodeURIComponent(code)}`;
+// functions for sanity checking IDs
+function positiveInt(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : undefined;
+}
+function nonZeroInt(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value !== 0 ? value : undefined;
 }
 
 // --- Sections ----------------------------------------------------------------
@@ -97,6 +107,17 @@ const progress: Renderer = (ctx) => {
     </div>
   `;
 };
+
+function gemIds(item: EquippedItem): number[] | undefined {
+  const sockets = item.sockets;
+  if (!Array.isArray(sockets) || sockets.length === 0) {
+    return undefined;
+  }
+
+  const ids = sockets.map((socket) => positiveInt(socket.item_id) ?? 0);
+  return ids.some((id) => id > 0) ? ids : undefined;
+}
+
 
 // Make gear slots fancier with sockets and enchant animation
 interface SlotBadgeState {
@@ -182,7 +203,8 @@ function enchantPhaseBucket(item: EquippedItem): number {
   return Math.abs(hash) % ENCHANT_PHASE_COUNT;
 }
 
-function slot(item?: EquippedItem, showSlotEffects = true) {
+function slot(item: EquippedItem | undefined, language: string, domain: string, wowheadTooltips?: boolean, showSlotEffects = true) {
+
   if (!item) return html`<div class="slot empty"></div>`;
 
   const level = item.item_level || undefined;
@@ -210,18 +232,54 @@ function slot(item?: EquippedItem, showSlotEffects = true) {
   ]
     .filter(Boolean)
     .join("\n");
-
+  const itemId = positiveInt(item.item_id);
+  const enchantmentId = positiveInt(item.enchantment_id);
+  const bonus = wowheadBonusList(item.bonus_list);
+  const randId = nonZeroInt(item.rand_id);
+  const transmogId = positiveInt(item.transmog_id);
+  const gems = gemIds(item);
+  const pcs = item.set_equipped_pieces
+  ?.map(positiveInt)
+  .filter((id): id is number => id !== undefined);
+  const wowheadUrl =
+    itemId === undefined
+      ? undefined
+      : wowheadItem(itemId, language, domain, enchantmentId, bonus, randId, transmogId);
+  const wowheadData =
+    itemId === undefined
+      ? undefined
+      : [
+          `item=${itemId}`,
+          domain ? `domain=${domain}` : "",
+          enchantmentId === undefined ? "" : `ench=${enchantmentId}`,
+          bonus === undefined ? "" : `bonus=${bonus.join(":")}`,
+          randId === undefined ? "" : `rand=${randId}`,
+          transmogId === undefined ? "" : `transmog=${transmogId}`,
+          gems === undefined ? "" : `gems=${gems.join(":")}`,
+          pcs && pcs.length > 0 ? `pcs=${pcs.join(":")}` : "",
+        ]
+          .filter(Boolean)
+          .join("&");
+  const useWowheadTooltip = wowheadTooltips && wowheadUrl !== undefined;
+  
   return html`
-
-    <div class=${slotClasses} 
-    style="--quality: ${item.quality_color || "#333"}" 
-    title=${tooltip}
-      role="img"
-      aria-label=${tooltip}
-      tabindex="0"
-      @touchstart=${(event: TouchEvent) => (event.currentTarget as HTMLElement).focus()}
-    >
-      ${item.icon ? html`<img src=${item.icon} alt=${item.name} loading="lazy" />` : nothing}
+    <div class="slot" style="--quality: ${item.quality_color}" title=${useWowheadTooltip ? nothing : tooltip}>
+      ${item.icon
+        ? useWowheadTooltip
+          ? html`<a
+              class="slot-wowhead"
+              href=${wowheadUrl}
+              data-wowhead=${wowheadData}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label=${item.name}
+              @mouseenter=${showWowheadTooltip}
+              @mousemove=${moveWowheadTooltip}
+              @mouseleave=${hideWowheadTooltip}
+              @touchstart=${touchWowheadTooltip}
+            ><img src=${item.icon} alt="" loading="lazy" /></a>`
+          : html`<img src=${item.icon} alt=${item.name} loading="lazy" />`
+        : nothing}
       ${showSlotEffects ? renderSlotBadges(badges) : nothing}
       ${showSlotEffects ? renderSocketPips(badges) : nothing}
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
@@ -232,6 +290,8 @@ function slot(item?: EquippedItem, showSlotEffects = true) {
 
 const equipment: Renderer = (ctx) => {
   const items: EquippedItem[] = attr(ctx, "character_equipment", "equipped_items_list") ?? [];
+  const rawVersion = attr(ctx, "character_equipment", "game_version") ?? ctx.profile.game_version;
+  const domain = wowheadDomain(typeof rawVersion === "string" ? rawVersion : "retail");
   if (!items.length) return nothing;
   const bySlot = new Map(items.map((item) => [item.slot_type, item]));
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
@@ -242,10 +302,10 @@ const equipment: Renderer = (ctx) => {
     "section_equipment",
     return html`
     <div class="paperdoll">
-      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), showSlotEffects))}</div>
+      <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
-      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), showSlotEffects))}</div>
-      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), showSlotEffects))}</div>
+      <div class="slots">${SLOTS_RIGHT.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
+      <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), ctx.lang, domain, ctx.wowheadTooltips))}</div>
     </div>
   `;
   );

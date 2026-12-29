@@ -402,10 +402,10 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
     @staticmethod
     def _parse_equipment(equipment: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Flatten the equipment endpoint into one entry per slot."""
-
+        
         def _positive_int(value: Any) -> Optional[int]:
             return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
-
+          
         items = []
         for item in (equipment or {}).get("equipped_items") or []:
             if not isinstance(item, dict):
@@ -421,7 +421,7 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                     stat_type = (stat.get("type") or {}).get("name") or (stat.get("type") or {}).get("type")
                     if stat_type:
                         stats[stat_type] = stat.get("value", 0)
-
+            
             enchantment_id = None
             for ench in item.get("enchantments") or []:
                 if not isinstance(ench, dict):
@@ -458,6 +458,33 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
             transmog_item = (item.get("transmog") or {}).get("item") or {}
             transmog_id = _positive_int(transmog_item.get("id"))
 
+            bonus_list = [
+                b for b in (
+                    _positive_int(raw) for raw in (item.get("bonus_list") or [])
+                )
+                if b is not None
+            ] or None
+
+            set_raw = item.get("set") or {}
+            set_info = None
+            if isinstance(set_raw, dict) and set_raw:
+              item_set = set_raw.get("item_set") or {}
+              set_id = _positive_int(item_set.get("id"))
+              equipped_ids = [
+                pid
+                for entry in (set_raw.get("items") or [])
+                if isinstance(entry, dict) and entry.get("is_equipped") is True
+                for pid in [_positive_int((entry.get("item") or {}).get("id"))]
+                if pid is not None
+              ]
+              if set_id is not None:
+                set_info = {
+                  "id": set_id,
+                  "name": item_set.get("name"),
+                  "display_string": set_raw.get("display_string"),
+                  "equipped_item_ids": equipped_ids,
+                  }
+                
             items.append({
                 "slot": slot.get("name", slot_type.title()),
                 "slot_type": slot_type,
@@ -469,9 +496,6 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                 "quality": quality.get("name", quality_type.title()),
                 "quality_color": ITEM_QUALITY_COLORS.get(quality_type, "#FFFFFF"),
                 "stats": stats,
-                # Transmogrified appearance, if any
-                "transmog": transmog_item.get("name") if transmog_id is not None else None,
-                "transmog_id": transmog_id,
                 # Permanent enchantment, if any
                 "enchantment_id": enchantment_id,
                 "has_enchant": enchantment_id is not None,
@@ -480,6 +504,13 @@ class WoWDataUpdateCoordinator(DataUpdateCoordinator):
                 "socket_count": socket_count,
                 "gem_count": gem_count,
                 "has_empty_socket": has_empty_socket,
+                # Item bonus IDs (e.g. random enchantment affixes), if any
+                "bonus_list": bonus_list,
+                # Transmogrified appearance, if any
+                "transmog": transmog_item.get("name") if transmog_id is not None else None,
+                "transmog_id": transmog_id,
+                # Record set info, including which pieces are eqiupped
+                "set_equipped_pieces": set_info.get("equipped_item_ids") if set_info else None,
             })
         return items
 

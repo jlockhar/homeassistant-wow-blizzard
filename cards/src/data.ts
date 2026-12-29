@@ -124,12 +124,20 @@ export interface EquippedItem {
   quality_color: string;
   icon?: string | null;
   transmog?: string | null;
-  // extend interface for fancy slots
+  // extend interface for Wowhead tooltips
+  transmog_id?: number | null;
   has_enchant?: boolean;
+  enchantment_id?: number | null;
   sockets?: ItemSocket[];
   socket_count?: number;
   gem_count?: number;
   has_empty_socket?: boolean;
+  item_id?: number | null;
+  media_id?: number | null;
+  stats?: Record<string, number>;
+  bonus_list?: number[] | null;
+  rand_id?: number | null;
+  set_equipped_pieces?: number[] | null;
 }
 
 /** Paper doll layout: left column, right column, weapons below. */
