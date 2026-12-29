@@ -212,11 +212,20 @@ function slot(item?: EquippedItem, showSlotEffects = true) {
     .join("\n");
 
   return html`
-    <div class=${slotClasses} style="--quality: ${item.quality_color || "#333"}" title=${tooltip}>
+
+    <div class=${slotClasses} 
+    style="--quality: ${item.quality_color || "#333"}" 
+    title=${tooltip}
+      role="img"
+      aria-label=${tooltip}
+      tabindex="0"
+      @touchstart=${(event: TouchEvent) => (event.currentTarget as HTMLElement).focus()}
+    >
       ${item.icon ? html`<img src=${item.icon} alt=${item.name} loading="lazy" />` : nothing}
       ${showSlotEffects ? renderSlotBadges(badges) : nothing}
       ${showSlotEffects ? renderSocketPips(badges) : nothing}
       ${level ? html`<span class="slot-ilvl">${level}</span>` : nothing}
+      <span class="slot-tooltip" aria-hidden="true">${tooltip}</span>
     </div>
   `;
 }
@@ -227,7 +236,11 @@ const equipment: Renderer = (ctx) => {
   const bySlot = new Map(items.map((item) => [item.slot_type, item]));
   const weapons = SLOTS_WEAPONS.filter((s) => bySlot.has(s) || s !== "RANGED");
   const showSlotEffects = ctx.showSlotEffects !== false;
-  return html`
+
+  return section(
+    ctx,
+    "section_equipment",
+    return html`
     <div class="paperdoll">
       <div class="slots">${SLOTS_LEFT.map((s) => slot(bySlot.get(s), showSlotEffects))}</div>
       <div class="figure" style=${ctx.render ? `background-image: ${cssUrl(ctx.render)}` : ""}></div>
@@ -235,6 +248,7 @@ const equipment: Renderer = (ctx) => {
       <div class="weapons">${weapons.map((s) => slot(bySlot.get(s), showSlotEffects))}</div>
     </div>
   `;
+  );
 };
 
 const PRIMARY_STATS: Array<[string, StringKey]> = [
