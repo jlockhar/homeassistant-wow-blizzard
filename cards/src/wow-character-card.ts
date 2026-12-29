@@ -34,6 +34,7 @@ export interface CharacterCardConfig extends LovelaceCardConfig {
   show_stats?: boolean;
   show_progress?: boolean;
   show_equipment?: boolean;
+  show_slot_effects?: boolean;
 }
 
 const LEGACY_KEYS = ["show_stats", "show_progress", "show_equipment"] as const;
@@ -50,6 +51,8 @@ export function configSections(config: Partial<CharacterCardConfig>): SectionId[
 }
 
 export class WowCharacterCard extends WowBaseCard<CharacterCardConfig> {
+  private _collapsedSections = new Set<SectionId>();
+
   // --- Card API --------------------------------------------------------------
 
   static getStubConfig(hass: HomeAssistant) {
@@ -65,12 +68,14 @@ export class WowCharacterCard extends WowBaseCard<CharacterCardConfig> {
         listField("sections", available.map((id) => ({ value: id, label: t(`section_${id}` as StringKey) }))),
         { name: "show_render", selector: { boolean: {} } },
         { name: "wowhead_tooltips", selector: { boolean: {} } },
+        { name: "show_slot_effects", selector: { boolean: {} } },
       ],
       data: {
         device: config.device || undefined,
         sections: configSections(config).filter((id) => available.includes(id)),
         show_render: config.show_render !== false,
         wowhead_tooltips: config.wowhead_tooltips === true,
+        show_slot_effects: config.show_slot_effects !== false,
       },
     };
   }
@@ -85,6 +90,8 @@ export class WowCharacterCard extends WowBaseCard<CharacterCardConfig> {
     else next.show_render = false;
     if (value.wowhead_tooltips) next.wowhead_tooltips = true;
     else delete next.wowhead_tooltips;
+    if (value.show_slot_effects) delete next.show_slot_effects;
+    else next.show_slot_effects = false;
     return next;
   }
 
@@ -123,7 +130,10 @@ export class WowCharacterCard extends WowBaseCard<CharacterCardConfig> {
 
   getCardSize(): number {
     const sections = this._config ? configSections(this._config) : DEFAULT_SECTIONS;
-    return 3 + sections.reduce((size, id) => size + (id === "equipment" ? 7 : id === "overview" || id === "progress" ? 1 : 3), 0);
+    return 3 + sections.reduce((size, id) => {
+      if (this._collapsedSections.has(id)) return size;
+      return size + (id === "equipment" ? 7 : id === "overview" || id === "progress" ? 1 : 3);
+    }, 0);
   }
 
   protected watched(): HassEntityState[] {
@@ -148,12 +158,14 @@ export class WowCharacterCard extends WowBaseCard<CharacterCardConfig> {
     const sections = configSections(this._config).filter((id) => available.includes(id));
     const faction = factionOf(profile.faction_type);
     const classColor = profile.class_color || "var(--wow-gold)";
+    const showSlotEffects = this._config.show_slot_effects !== false;
     const render = this._config.show_render !== false ? profile.full_body_url || profile.avatar_url : undefined;
     const ctx: SectionContext = {
       ...this.blockContext(entities),
       profile,
       render,
       wowheadTooltips: this._config.wowhead_tooltips === true && this._wowheadReady,
+      showSlotEffects
     };
 
     return html`
@@ -163,10 +175,24 @@ export class WowCharacterCard extends WowBaseCard<CharacterCardConfig> {
           : nothing}
         <div class="content">
           ${this._renderHeader(profile, entities)}
-          ${sections.map((id) => RENDERERS[id](ctx))}
+          ${sections.map((id) =>
+            RENDERERS[id]({
+              ...ctx,
+              sectionState: {
+                collapsed: this._collapsedSections.has(id),
+                toggle: () => this._toggleSection(id),
+              },
+            }),
+          )}
         </div>
       </ha-card>
     `;
+  }
+
+  private _toggleSection(id: SectionId) {
+    if (this._collapsedSections.has(id)) this._collapsedSections.delete(id);
+    else this._collapsedSections.add(id);
+    this.requestUpdate();
   }
 
   private _renderHeader(profile: Record<string, any>, entities: CharacterEntities) {

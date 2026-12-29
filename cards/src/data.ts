@@ -131,6 +131,7 @@ export interface EquippedItem {
   sockets?: ItemSocket[];
   socket_count?: number;
   gem_count?: number;
+  has_empty_socket?: boolean;
   item_id?: number | null;
   media_id?: number | null;
   stats?: Record<string, number>;
