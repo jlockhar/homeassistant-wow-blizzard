@@ -591,6 +591,7 @@ export const blockStyles = css`
     right: 0;
     left: auto;
     transform: none;
+  }
   /* Gem pips: diamonds centered on the right border */
   .slot-pips {
     position: absolute;
